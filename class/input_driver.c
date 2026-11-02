@@ -72,11 +72,20 @@ void input_driver_Clock(input_driver_t *ptThis)
         const uint8_t chMask = (uint8_t)(1U << i);
         if (((chPressed ^ ptThis->chStableKeys) & chMask) == 0U) {
             ptThis->achKeyDebounce[i] = 0U;
+            if (((ptThis->chStableKeys & chMask) != 0U)
+                && (ptThis->ahwKeyPressMs[i] < INPUT_DRIVER_KEY_CLICK_MAX_MS)) {
+                ++ptThis->ahwKeyPressMs[i];
+            }
         } else if (++ptThis->achKeyDebounce[i] >= INPUT_DRIVER_KEY_DEBOUNCE_MS) {
             ptThis->achKeyDebounce[i] = 0U;
             ptThis->chStableKeys ^= chMask;
             if ((ptThis->chStableKeys & chMask) != 0U) {
-                ptThis->chPendingKeys |= chMask;
+                ptThis->ahwKeyPressMs[i] = 0U;
+            } else {
+                if (ptThis->ahwKeyPressMs[i] < INPUT_DRIVER_KEY_CLICK_MAX_MS) {
+                    ptThis->chPendingKeys |= chMask;
+                }
+                ptThis->ahwKeyPressMs[i] = 0U;
             }
         }
     }

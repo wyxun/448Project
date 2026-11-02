@@ -107,12 +107,13 @@ static void gpio_init_output(gpio_type *ptPort, uint16_t hwPins)
     gpio_bits_write(ptPort, hwPins, FALSE);
 }
 
-static void gpio_init_input(gpio_type *ptPort, uint16_t hwPins)
+static void gpio_init_input(gpio_type *ptPort, uint16_t hwPins,
+                            gpio_pull_type pull)
 {
     gpio_init_type tGpio;
     gpio_default_para_init(&tGpio);
     tGpio.gpio_mode = GPIO_MODE_INPUT;
-    tGpio.gpio_pull = GPIO_PULL_NONE;
+    tGpio.gpio_pull = pull;
     tGpio.gpio_pins = hwPins;
     gpio_init(ptPort, &tGpio);
 }
@@ -131,12 +132,15 @@ static void board_gpio_init(void)
                      GPIO_PINS_11 | GPIO_PINS_12);
     gpio_init_output(GPIOB, GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_2 |
                      GPIO_PINS_3 | GPIO_PINS_7 | GPIO_PINS_8 |
-                     GPIO_PINS_9 | GPIO_PINS_10 | GPIO_PINS_11);
+                     GPIO_PINS_9 | GPIO_PINS_10 | GPIO_PINS_11 |
+                     GPIO_PINS_15);
     gpio_init_output(GPIOC, GPIO_PINS_6 | GPIO_PINS_7 | GPIO_PINS_8 |
                      GPIO_PINS_9 | GPIO_PINS_12);
     gpio_init_output(GPIOD, GPIO_PINS_2);
-    gpio_init_input(GPIOB, GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6 |
-                    GPIO_PINS_12 | GPIO_PINS_13 | GPIO_PINS_14);
+    gpio_init_input(GPIOB, GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_6,
+                    GPIO_PULL_NONE);
+    gpio_init_input(GPIOB, GPIO_PINS_12 | GPIO_PINS_13 | GPIO_PINS_14,
+                    GPIO_PULL_UP);
 }
 
 static void usart_config(usart_type *ptUsart, uint32_t wBaud,

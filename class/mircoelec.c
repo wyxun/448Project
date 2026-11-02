@@ -8,6 +8,7 @@
 #include "mircoelec.h"
 
 #include "mdi/instance.h"
+#include "mdebug/util_debug.h"
 #include "perf_counter.h"
 #include "perfc_task_pt.h"
 
@@ -199,6 +200,8 @@ static fsm_rt_t _mircoelec_RunBio(mircoelec_t *ptThis)
         PERFC_PT_WAIT_UNTIL(_mircoelec_ReceiveBioCommand(ptThis))
 
         if (ptThis->tBioCommand.eCommand == MIRCROELEC_COMMAND_TOGGLE) {
+            MLOGF(I, "SW3: probe bio %s\r\n",
+                ptThis->eBioState == MIRCROELEC_BIO_IDLE ? "start" : "stop");
             ptThis->tBioCommand.eCommand =
                 ptThis->eBioState == MIRCROELEC_BIO_IDLE
                 ? MIRCROELEC_COMMAND_START : MIRCROELEC_COMMAND_STOP;
@@ -232,6 +235,10 @@ static fsm_rt_t _mircoelec_RunBio(mircoelec_t *ptThis)
 
         while (ptThis->eBioState == MIRCROELEC_BIO_WAITING) {
             if (_mircoelec_ReceiveBioCommand(ptThis)) {
+                if (ptThis->tBioCommand.eCommand == MIRCROELEC_COMMAND_TOGGLE) {
+                    MLOGF(I, "SW3: probe bio stop\r\n");
+                    ptThis->tBioCommand.eCommand = MIRCROELEC_COMMAND_STOP;
+                }
                 if (ptThis->tBioCommand.eCommand == MIRCROELEC_COMMAND_STOP) {
                     MDI_IO_Write(bio_power, 0U);
                     MDI_IO_Write(fan, 0U);
@@ -265,6 +272,10 @@ static fsm_rt_t _mircoelec_RunBio(mircoelec_t *ptThis)
         while ((ptThis->eBioState == MIRCROELEC_BIO_RUNNING)
                || (ptThis->eBioState == MIRCROELEC_BIO_ERROR)) {
             PERFC_PT_WAIT_UNTIL(_mircoelec_ReceiveBioCommand(ptThis))
+            if (ptThis->tBioCommand.eCommand == MIRCROELEC_COMMAND_TOGGLE) {
+                MLOGF(I, "SW3: probe bio stop\r\n");
+                ptThis->tBioCommand.eCommand = MIRCROELEC_COMMAND_STOP;
+            }
             if (ptThis->tBioCommand.eCommand == MIRCROELEC_COMMAND_STOP) {
                 eResult = DAC_DRIVER_RESULT_OK;
                 if (ptThis->eBioState == MIRCROELEC_BIO_RUNNING) {

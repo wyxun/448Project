@@ -16,6 +16,7 @@ extern "C" {
 #define INPUT_DRIVER_KEY_COUNT 3U
 #define INPUT_DRIVER_TEMPERATURE_PERIOD_MS 50U
 #define INPUT_DRIVER_KEY_DEBOUNCE_MS 10U
+#define INPUT_DRIVER_KEY_CLICK_MAX_MS 500U
 #define INPUT_DRIVER_NTC_MIN_DECI_C (-100)
 #define INPUT_DRIVER_NTC_MAX_DECI_C 800
 
@@ -54,6 +55,7 @@ typedef struct {
     input_driver_temperature_t tTemperature[INPUT_DRIVER_NTC_COUNT];
     int64_t lTemperatureDeadline; /**< 20 Hz foreground update deadline. */
     uint8_t achKeyDebounce[INPUT_DRIVER_KEY_COUNT];
+    uint16_t ahwKeyPressMs[INPUT_DRIVER_KEY_COUNT];
     uint8_t chStableKeys;          /**< Debounced pressed-key bitmask. */
     volatile uint8_t chPendingKeys; /**< Click events published by Clock. */
     bool bInitialized;
@@ -69,8 +71,8 @@ input_driver_result_t input_driver_Init(input_driver_t *ptThis);
 void input_driver_Run(input_driver_t *ptThis);
 
 /**
- * Sample the three active-low keys once per 1 ms Class Clock invocation.
- * This short ISR-side entry does not perform ADC conversion or logging.
+ * Sample active-low keys every 1 ms. Emit a click on release if held less
+ * than INPUT_DRIVER_KEY_CLICK_MAX_MS; long presses are ignored.
  */
 void input_driver_Clock(input_driver_t *ptThis);
 
