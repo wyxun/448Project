@@ -21,6 +21,7 @@ typedef struct {
 typedef enum {
     MIRCROELEC_COMMAND_START = 1,
     MIRCROELEC_COMMAND_STOP,
+    MIRCROELEC_COMMAND_TOGGLE,
 } mircoelec_command_type_t;
 
 typedef struct {

@@ -47,6 +47,7 @@ int mircoelec_Init(uintptr_t wObjectAddr, uintptr_t wObjectCfgAddr)
 
     MDI_IO_Write(fan, 0U);
     MDI_IO_Write(bio_power, 0U);
+    MDI_IO_WriteMasked(leds, 0x03U, 0x01U);
     (void)memset(ptThis, 0, sizeof(*ptThis));
     ptThis->ptBase = &s_tMircoelecBase;
     ptThis->eState = MIRCROELEC_STATE_UNINITIALIZED;
@@ -197,8 +198,14 @@ static fsm_rt_t _mircoelec_RunBio(mircoelec_t *ptThis)
     while (1) {
         PERFC_PT_WAIT_UNTIL(_mircoelec_ReceiveBioCommand(ptThis))
 
+        if (ptThis->tBioCommand.eCommand == MIRCROELEC_COMMAND_TOGGLE) {
+            ptThis->tBioCommand.eCommand =
+                ptThis->eBioState == MIRCROELEC_BIO_IDLE
+                ? MIRCROELEC_COMMAND_START : MIRCROELEC_COMMAND_STOP;
+        }
         if (ptThis->tBioCommand.eCommand == MIRCROELEC_COMMAND_STOP) {
             MDI_IO_Write(bio_power, 0U);
+            MDI_IO_WriteMasked(leds, 0x03U, 0x01U);
             MDI_IO_Write(fan, 0U);
             ptThis->eBioState = MIRCROELEC_BIO_IDLE;
             continue;
@@ -219,6 +226,7 @@ static fsm_rt_t _mircoelec_RunBio(mircoelec_t *ptThis)
         }
         MDI_IO_Write(bio_power, 1U);
         MDI_IO_Write(fan, 1U);
+        MDI_IO_WriteMasked(leds, 0x03U, 0x02U);
         ptThis->lBioDeadline = 0;
         ptThis->eBioState = MIRCROELEC_BIO_WAITING;
 
@@ -227,6 +235,7 @@ static fsm_rt_t _mircoelec_RunBio(mircoelec_t *ptThis)
                 if (ptThis->tBioCommand.eCommand == MIRCROELEC_COMMAND_STOP) {
                     MDI_IO_Write(bio_power, 0U);
                     MDI_IO_Write(fan, 0U);
+                    MDI_IO_WriteMasked(leds, 0x03U, 0x01U);
                     ptThis->eBioState = MIRCROELEC_BIO_IDLE;
                 }
             }
@@ -243,6 +252,7 @@ static fsm_rt_t _mircoelec_RunBio(mircoelec_t *ptThis)
                     (void)mircoelec_StopWaveform(ptThis);
                     MDI_IO_Write(bio_power, 0U);
                     MDI_IO_Write(fan, 0U);
+                    MDI_IO_WriteMasked(leds, 0x03U, 0x01U);
                     ptThis->eBioState = MIRCROELEC_BIO_ERROR;
                 }
                 if (eResult != DAC_DRIVER_RESULT_OK) {
@@ -262,6 +272,7 @@ static fsm_rt_t _mircoelec_RunBio(mircoelec_t *ptThis)
                 }
                 MDI_IO_Write(bio_power, 0U);
                 MDI_IO_Write(fan, 0U);
+                MDI_IO_WriteMasked(leds, 0x03U, 0x01U);
                 ptThis->eBioState = (eResult == DAC_DRIVER_RESULT_OK)
                     ? MIRCROELEC_BIO_IDLE : MIRCROELEC_BIO_ERROR;
             }

@@ -266,6 +266,11 @@ int mvc_Init(uintptr_t wObjectAddr, uintptr_t wObjectCfgAddr)
     }
 #endif
 
+    ptThis->tProbeParam.tBio.eWaveType = DAC_DRIVER_WAVE_DIGITAL;
+    ptThis->tProbeParam.tBio.wAHz = 3000U;
+    ptThis->tProbeParam.tBio.wBHz = 50U;
+    ptThis->tProbeParam.tBio.chAmplitudePercent = 10U;
+
     if (input_driver_Init(&ptThis->tInput) != INPUT_DRIVER_RESULT_OK) {
         ptThis->eState = MVC_STATE_ERROR;
         return MODUS_EFAIL;
@@ -316,6 +321,15 @@ int mvc_Run(uintptr_t wObjectAddr)
             for (uint8_t i = 0U; i < INPUT_DRIVER_KEY_COUNT; ++i) {
                 if ((chKeys & (1U << i)) != 0U) {
                     mvc_probe_t eProbe = s_atKeyProbe[i];
+                    if (eProbe == MVC_PROBE_BIO) {
+                        mircoelec_command_t tCommand = {
+                            .eCommand = MIRCROELEC_COMMAND_TOGGLE,
+                            .ptWave = &ptThis->tProbeParam.tBio,
+                        };
+                        (void)mbase_MessagePostToRing(MIRCROELEC,
+                            (uint8_t *)&tCommand, (uint16_t)sizeof(tCommand));
+                        break;
+                    }
                     probe_command_type_t eCommand =
                         ((ptThis->eActiveProbe == eProbe)
                          || ((ptThis->tProbeCommand.eCommand
