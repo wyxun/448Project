@@ -8,7 +8,7 @@
 
 /* Route mshell through serial MDI (UART) instead of default RTT.
  * Enable for chips that don't have a debug probe connected (e.g. CH592). */
-#define USERCONFIG_MSHELL_ON_SERIAL 0
+#define USERCONFIG_MSHELL_ON_SERIAL 1
 
 /* Enable protocol traffic between Master and Client. */
 #ifndef USERCONFIG_BOARD_LINK_ENABLE

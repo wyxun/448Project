@@ -170,8 +170,33 @@ static void _debug_RfProbe(mvc_probe_t eProbe, const char *pchText)
     }
 }
 
+static void _debug_Rf448Match(const char *pchArgs)
+{
+#if USERCONFIG_BOARD_LINK_ENABLE
+    board_protocol_message_t tMessage = {.eType = BOARD_PROTOCOL_SET_MATCH};
+
+    if ((mshell_Parse(&pchArgs, &tMessage.chMatchMask) != MSHELL_PARSE_OK)
+        || !mshell_AtEnd(pchArgs)
+        || (tMessage.chMatchMask > BOARD_PROTOCOL_MATCH_MASK_MAX)) {
+        MLOGF(W, "Usage: rf448 match <0..7>\r\n");
+        return;
+    }
+    if ((tMvc.tProbeCommand.eCommand != MVC_PROBE_COMMAND_NONE)
+        || !board_protocol_Request(&tMvc.tBoardProtocol, &tMessage)) {
+        MLOGF(W, "Client request busy\r\n");
+        return;
+    }
+    tMvc.lBoardReplyDeadline = 0;
+    MLOGF(I, "Client RF448 match queued=%u\r\n",
+          (unsigned)tMessage.chMatchMask);
+#else
+    (void)pchArgs;
+    MLOGF(W, "Board link disabled\r\n");
+#endif
+}
+
 /** @brief Control Client RF448 through the normal MVC and protocol path.
- * @param pchArgs cap|res followed by start/energy <0..1000> or stop.
+ * @param pchArgs A head command or match followed by a relay mask.
  * @return None; local acceptance and Client replies are logged separately.
  */
 static void _debug_Rf448Command(const char *pchArgs)
@@ -180,13 +205,16 @@ static void _debug_Rf448Command(const char *pchArgs)
         _debug_RfProbe(MVC_PROBE_CAP, pchArgs);
     } else if (mshell_ConsumeWord(&pchArgs, "res")) {
         _debug_RfProbe(MVC_PROBE_RES, pchArgs);
+    } else if (mshell_ConsumeWord(&pchArgs, "match")) {
+        _debug_Rf448Match(pchArgs);
     } else {
-        MLOGF(W, "Usage: rf448 cap|res start|energy <0..1000> | stop\r\n");
+        MLOGF(W, "Usage: rf448 cap|res start|energy <0..1000> | stop\r\n"
+                 "       rf448 match <0..7>\r\n");
     }
 }
 
 MODUS_SHELL_CMD(rf448, _debug_Rf448Command,
-    "RF448: cap|res start|energy <0..1000> | stop");
+    "RF448: cap|res (start|energy <0..1000> | stop) or match <0..7>");
 
 /** @brief Set the BIO parameter bank or submit a simulated probe key.
  * @param pchArgs MShell command arguments.

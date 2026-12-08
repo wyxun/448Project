@@ -123,18 +123,29 @@ bool mvc_ProbeCommand(mvc_t *ptThis, mvc_probe_t eProbe,
 /** @brief Match client replies and faults to the single outstanding request. */
 static void _mvc_ServiceBoard(mvc_t *ptThis)
 {
+    board_protocol_t *ptLink = &ptThis->tBoardProtocol;
     board_protocol_message_t tMessage = {0};
     _mvc_PollBoard(ptThis);
-    while (board_protocol_Read(&ptThis->tBoardProtocol, &tMessage)) {
+    while (board_protocol_Read(ptLink, &tMessage)) {
         if (tMessage.eType == BOARD_PROTOCOL_FAULT) {
             if (ptThis->eActiveProbe != MVC_PROBE_BIO) {
                 ptThis->eActiveProbe = MVC_PROBE_NONE;
             }
-            board_protocol_CancelRequest(&ptThis->tBoardProtocol);
+            if (ptLink->tRequest.eCommand != BOARD_PROTOCOL_SET_MATCH) {
+                board_protocol_CancelRequest(ptLink);
+            }
             MLOGF(E, "Client fault mask=%u\r\n",
                   (unsigned)tMessage.hwFaultMask);
-        } else if (board_protocol_AcceptReply(&ptThis->tBoardProtocol,
-                                            &tMessage)) {
+        } else if (board_protocol_AcceptReply(ptLink, &tMessage)) {
+            if (tMessage.eCommand == BOARD_PROTOCOL_SET_MATCH) {
+                if (tMessage.eResult == BOARD_PROTOCOL_ACCEPTED) {
+                    MLOGF(I, "Client RF448 match set\r\n");
+                } else {
+                    MLOGF(W, "Client RF448 match rejected result=%u\r\n",
+                          (unsigned)tMessage.eResult);
+                }
+                continue;
+            }
             if (((tMessage.eResult == BOARD_PROTOCOL_ACCEPTED)
                  && (tMessage.eCommand == BOARD_PROTOCOL_STOP))
                 || ((tMessage.eResult != BOARD_PROTOCOL_ACCEPTED)
@@ -159,12 +170,16 @@ static void _mvc_ServiceBoard(mvc_t *ptThis)
             /* Ignore unmatched sequences and frames in the wrong direction. */
         }
     }
-    if (board_protocol_IsWaiting(&ptThis->tBoardProtocol)
+    if (board_protocol_IsWaiting(ptLink)
         && perfc_is_time_out_ms(MVC_BOARD_REPLY_TIMEOUT_MS,
                                &ptThis->lBoardReplyDeadline, false)) {
-        board_protocol_CancelRequest(&ptThis->tBoardProtocol);
-        /* Output is uncertain: retain the reservation until STOP is accepted. */
-        MLOGF(E, "Client reply timeout; output unconfirmed\r\n");
+        board_protocol_CancelRequest(ptLink);
+        if (ptLink->tRequest.eCommand == BOARD_PROTOCOL_SET_MATCH) {
+            MLOGF(E, "Client RF448 match timeout; setting unconfirmed\r\n");
+        } else {
+            /* Retain the output reservation until STOP is accepted. */
+            MLOGF(E, "Client reply timeout; output unconfirmed\r\n");
+        }
     }
 }
 
