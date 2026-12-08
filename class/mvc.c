@@ -141,6 +141,9 @@ static void _mvc_ServiceBoard(mvc_t *ptThis)
     }
     if (tMessage.eType == BOARD_PROTOCOL_STOP) {
         eResult = mvc_StopRf448(ptThis);
+    } else if (tMessage.eType == BOARD_PROTOCOL_SET_MATCH) {
+        eResult = rf448_driver_SetMatchMask(&ptThis->tRf448,
+                                           tMessage.chMatchMask);
     } else if ((tMessage.eType == BOARD_PROTOCOL_START)
         || (tMessage.eType == BOARD_PROTOCOL_ENERGY)) {
         eResult = rf448_driver_GetStatus(&ptThis->tRf448, &tStatus);

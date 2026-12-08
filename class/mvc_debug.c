@@ -71,6 +71,7 @@ static void _mvc_PrintStatus(void)
         (unsigned)tStatus.hwTargetEnergyPermille,
         (unsigned)tStatus.hwAppliedEnergyPermille,
         (unsigned long)tStatus.wInputFlags);
+    MLOGF(I, "RF448 match=%u\r\n", (unsigned)tStatus.chMatchMask);
     eResult = rf448_driver_GetBusVoltage(&tMvc.tRf448, &tBus);
     if (eResult == RF448_RESULT_OK) {
         MLOGF(I, "RF448 bus=%lu mV adc=%u valid=%u\r\n",
@@ -117,6 +118,22 @@ static void _mvc_ShellStart(const char *pchArgs)
     MLOGF(I, "RF448 start request result=%u\r\n", (unsigned)eResult);
 }
 
+static void _mvc_ShellMatch(const char *pchArgs)
+{
+    uint8_t chMask = 0U;
+    if ((mshell_Parse(&pchArgs, &chMask) != MSHELL_PARSE_OK)
+        || !mshell_AtEnd(pchArgs) || (chMask > RF448_MATCH_RELAY_MASK)) {
+        mshell_Write("Usage: rf448 match <0..7>\r\n");
+        return;
+    }
+    rf448_result_t eResult = rf448_driver_SetMatchMask(&tMvc.tRf448, chMask);
+    if (eResult == RF448_RESULT_OK) {
+        MLOGF(I, "RF448 match set=%u\r\n", (unsigned)chMask);
+    } else {
+        MLOGF(W, "RF448 match rejected result=%u\r\n", (unsigned)eResult);
+    }
+}
+
 /**
  * @brief Submit typed RF control operations without editing driver state.
  * @param pchArgs Complete text following the rf448 command.
@@ -127,6 +144,8 @@ static void _mvc_ShellRf448(const char *pchArgs)
     rf448_result_t eResult = RF448_RESULT_OK;
     if (mshell_ConsumeWord(&pchArgs, "start")) {
         _mvc_ShellStart(pchArgs);
+    } else if (mshell_ConsumeWord(&pchArgs, "match")) {
+        _mvc_ShellMatch(pchArgs);
     } else if (mshell_ConsumeWord(&pchArgs, "stop") && mshell_AtEnd(pchArgs)) {
         eResult = mvc_StopRf448(&tMvc);
         MLOGF(I, "RF448 stop result=%u\r\n", (unsigned)eResult);
@@ -134,9 +153,9 @@ static void _mvc_ShellRf448(const char *pchArgs)
         || (mshell_ConsumeWord(&pchArgs, "status") && mshell_AtEnd(pchArgs))) {
         _mvc_PrintStatus();
     } else {
-        mshell_Write("Usage: rf448 start cap|res open|close <0..1000> | stop | status\r\n");
+        mshell_Write("Usage: rf448 start cap|res open|close <0..1000> | stop | status | match <0..7>\r\n");
     }
 }
 MODUS_SHELL_CMD(rf448, _mvc_ShellRf448,
-    "RF448: start cap|res open|close <0..1000> | stop | status");
+    "RF448: start cap|res open|close <0..1000> | stop | status | match <0..7>");
 #endif

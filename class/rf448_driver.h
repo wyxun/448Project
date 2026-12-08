@@ -11,6 +11,7 @@
 #include "perf_counter.h"
 
 #define RF448_ENERGY_FULL_SCALE 1000U
+#define RF448_MATCH_RELAY_MASK 0x07U
 #define RF448_SETTLE_MAX_MS 500U
 #define RF448_OVERTEMP_THRESHOLD_DECI_C 860
 #define RF448_FEEDBACK_PERIOD_MS 50U
@@ -83,6 +84,7 @@ typedef struct {
     uint16_t hwTargetEnergyPermille;
     uint16_t hwAppliedEnergyPermille;
     rf448_mode_t eMode;
+    uint8_t chMatchMask;
     uint32_t wInputFlags;
     uint32_t wRelaySettleMs;
     uint32_t wControlSettleMs;
@@ -109,6 +111,7 @@ typedef struct {
     uint16_t hwTargetEnergyPermille;
     uint16_t hwAppliedEnergyPermille;
     rf448_mode_t eMode;
+    uint8_t chMatchMask;
     uint32_t wInputFlags;
     bool bOutputEnabled;
 } rf448_driver_status_t;
@@ -122,6 +125,10 @@ typedef struct {
  */
 rf448_result_t rf448_driver_Init(rf448_driver_t *ptThis,
                                 const rf448_driver_cfg_t *ptCfg);
+
+/** @brief Set RL1 through RL3 independently of the selected head and RF state. */
+rf448_result_t rf448_driver_SetMatchMask(rf448_driver_t *ptThis,
+                                       uint8_t chMask);
 /**
  * @brief Submit startup, or an energy update on the already running head.
  * @param ptThis Initialized driver in IDLE or RUNNING.

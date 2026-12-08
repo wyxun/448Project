@@ -14,12 +14,14 @@
 #define BOARD_PROTOCOL_RX_CAPACITY 128U
 #define BOARD_PROTOCOL_MAX_PAYLOAD 16U
 #define BOARD_PROTOCOL_MAX_FRAME (BOARD_PROTOCOL_MAX_PAYLOAD + 8U)
+#define BOARD_PROTOCOL_MATCH_MASK_MAX 0x07U
 
 typedef enum {
     BOARD_PROTOCOL_START = 0x01,
     BOARD_PROTOCOL_STOP = 0x02,
     BOARD_PROTOCOL_ENERGY = 0x03,
     BOARD_PROTOCOL_READ_ADC = 0x04,
+    BOARD_PROTOCOL_SET_MATCH = 0x05,
     BOARD_PROTOCOL_ADC_DATA = 0x83,
     BOARD_PROTOCOL_REPLY = 0x81,
     BOARD_PROTOCOL_FAULT = 0x82,
@@ -45,6 +47,7 @@ typedef struct {
     uint8_t chSequence;
     board_protocol_head_t eHead;
     uint16_t hwEnergyPermille;
+    uint8_t chMatchMask;
     board_protocol_type_t eCommand;
     board_protocol_result_t eResult;
     uint16_t hwFaultMask;
@@ -96,7 +99,7 @@ bool board_protocol_Queue(board_protocol_t *ptThis,
 
 /** @brief Queue a command with an automatic sequence; reject while waiting.
  * @param ptThis Initialized protocol, foreground only.
- * @param ptMessage START/STOP/ENERGY fields; caller sequence is ignored.
+ * @param ptMessage Command fields; caller sequence is ignored.
  * @return true when queued, false if invalid, waiting or TX busy.
  */
 bool board_protocol_Request(board_protocol_t *ptThis,

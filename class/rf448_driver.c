@@ -82,6 +82,7 @@ rf448_result_t rf448_driver_Init(rf448_driver_t *ptThis,
     if (ptThis == NULL) { return RF448_RESULT_INVALID; }
     (void)memset(ptThis, 0, sizeof(*ptThis));
     eResult = _rf448_driver_SafeOutput();
+    MDI_IO_WriteMasked(pt_relay, RF448_MATCH_RELAY_MASK, 0U);
     if (eResult != RF448_RESULT_OK) {
         _rf448_driver_Fail(ptThis, eResult);
         return eResult;
@@ -98,6 +99,18 @@ rf448_result_t rf448_driver_Init(rf448_driver_t *ptThis,
     ptThis->wRelaySettleMs = ptCfg->wRelaySettleMs;
     ptThis->wControlSettleMs = ptCfg->wControlSettleMs;
     ptThis->eState = RF448_STATE_IDLE;
+    return RF448_RESULT_OK;
+}
+
+/** @copydoc rf448_driver_SetMatchMask */
+rf448_result_t rf448_driver_SetMatchMask(rf448_driver_t *ptThis,
+                                       uint8_t chMask)
+{
+    if ((ptThis == NULL) || (chMask > RF448_MATCH_RELAY_MASK)) {
+        return RF448_RESULT_INVALID;
+    }
+    MDI_IO_WriteMasked(pt_relay, RF448_MATCH_RELAY_MASK, chMask);
+    ptThis->chMatchMask = chMask;
     return RF448_RESULT_OK;
 }
 
@@ -445,6 +458,7 @@ rf448_result_t rf448_driver_GetStatus(const rf448_driver_t *ptThis,
     ptStatus->hwTargetEnergyPermille = ptThis->hwTargetEnergyPermille;
     ptStatus->hwAppliedEnergyPermille = ptThis->hwAppliedEnergyPermille;
     ptStatus->eMode = ptThis->eMode;
+    ptStatus->chMatchMask = ptThis->chMatchMask;
     ptStatus->wInputFlags = ptThis->wInputFlags;
     ptStatus->bOutputEnabled = MDI_PWM_IsEnabled(pwm1);
     return RF448_RESULT_OK;

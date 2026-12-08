@@ -33,11 +33,13 @@ static int _board_protocol_Length(const board_protocol_message_t *ptMessage)
     case BOARD_PROTOCOL_STOP:
     case BOARD_PROTOCOL_READ_ADC:
         return 0;
+    case BOARD_PROTOCOL_SET_MATCH:
+        return ptMessage->chMatchMask <= BOARD_PROTOCOL_MATCH_MASK_MAX ? 1 : -1;
     case BOARD_PROTOCOL_ADC_DATA:
         return 15;
     case BOARD_PROTOCOL_REPLY:
         return ((ptMessage->eCommand >= BOARD_PROTOCOL_START)
-            && (ptMessage->eCommand <= BOARD_PROTOCOL_READ_ADC)
+            && (ptMessage->eCommand <= BOARD_PROTOCOL_SET_MATCH)
             && ((unsigned)ptMessage->eResult <= BOARD_PROTOCOL_DRIVER_FAULT))
             ? 2 : -1;
     case BOARD_PROTOCOL_FAULT:
@@ -92,6 +94,9 @@ bool board_protocol_Queue(board_protocol_t *ptThis,
         _board_protocol_Write16(&pchFrame[7],
                                 ptMessage->hwEnergyPermille);
         break;
+    case BOARD_PROTOCOL_SET_MATCH:
+        pchFrame[6] = ptMessage->chMatchMask;
+        break;
     case BOARD_PROTOCOL_REPLY:
         pchFrame[6] = (uint8_t)ptMessage->eCommand;
         pchFrame[7] = (uint8_t)ptMessage->eResult;
@@ -138,6 +143,10 @@ static bool _board_protocol_Decode(const uint8_t *pchFrame,
             tMessage.eHead = (board_protocol_head_t)pchFrame[6];
             tMessage.hwEnergyPermille =
                 _board_protocol_Read16(&pchFrame[7]);
+        }
+    } else if (tMessage.eType == BOARD_PROTOCOL_SET_MATCH) {
+        if (chLength == 1U) {
+            tMessage.chMatchMask = pchFrame[6];
         }
     } else if (tMessage.eType == BOARD_PROTOCOL_REPLY) {
         if (chLength == 2U) {
@@ -233,7 +242,7 @@ bool board_protocol_Request(board_protocol_t *ptThis,
     board_protocol_message_t tMessage = *ptMessage;
     if (ptThis->tRequest.bWaiting
         || (tMessage.eType < BOARD_PROTOCOL_START)
-        || (tMessage.eType > BOARD_PROTOCOL_READ_ADC)) {
+        || (tMessage.eType > BOARD_PROTOCOL_SET_MATCH)) {
         return false;
     }
     tMessage.chSequence = (uint8_t)(ptThis->tRequest.chSequence + 1U);
